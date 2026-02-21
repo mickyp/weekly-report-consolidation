@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+*.so
+.venv/
+venv/
+env/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Local / output (optional: uncomment if you don't want to commit generated md)
+# 週報最後一筆_*.md
+# 週報_依人員整合潤飾_*.md

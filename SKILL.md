@@ -11,6 +11,16 @@ description: Full pipeline for weekly work reports: (1) extract from xlsx into a
 - User wants a **final** report that is **integrated by person** and **AI-polished** (整合、潤飾、改寫).
 - Keywords: 週報彙整、一週工作報告、提取週報、產生基本週報工作檔、透過 AI 整合潤飾改寫、依人員列出週報.
 
+## Agent 執行責任：每次週報彙整必須**依序自動做完階段一、二、三**
+
+當使用者要求**提取週報**或**週報彙整**時，Agent **必須一次依序執行階段一 → 階段二 → 階段三**，不要只做一二再詢問是否做三。
+
+1. **階段一**：在終端機執行提取腳本（`python extract_2025_last_weekly.py [xlsx目錄]` 或 `python scripts/extract_last_weekly.py [xlsx目錄]`），產出 `週報最後一筆_依人員與系統_yyyyMMdd.md`。若無法執行 Python，則回報並改為使用該目錄下**既有**之最新一份同檔名 pattern 的 md，並接續階段二、三。
+2. **階段二**：在終端機執行 `python integrate_by_person.py [目錄]`（目錄同階段一），產出 `週報_依人員整合潤飾_yyyyMMdd.md`。若無法執行，則由 Agent 自行解析階段一產出的 md（「一、依人員列出」區段），產出依人員整合的初稿並寫入同檔名。
+3. **階段三**：Agent **必須**讀取階段二產出的 `週報_依人員整合潤飾_yyyyMMdd.md`，對每人每系統的內容進行 **AI 潤飾改寫**（改寫文句、修錯與冗贅、條列整理、統一語氣），寫回同一檔案或另存新檔，並回覆使用者最終檔案路徑與摘要。
+
+僅當使用者**明確只要求某一階段**（例如「只要提取」「只要 AI 潤飾」）時，才只執行該階段。
+
 ## Full workflow (三階段)
 
 ### 階段一：提取週報，產生基本週報工作檔
@@ -26,7 +36,7 @@ description: Full pipeline for weekly work reports: (1) extract from xlsx into a
 4. **邏輯**：每檔讀取所有工作表，A 欄可解析為日期的列全部納入；找出該檔**最新（最晚）日期**，保留該日所有筆；同一人員、同一系統別的多筆合併為一條列區塊。
 5. **輸出**：`週報最後一筆_依人員與系統_yyyyMMdd.md`（尾端為**執行日** yyyyMMdd，避免覆蓋）。標題「週報彙整（依各檔最新日期）」，說明為「該 xlsx 最新（最晚）日期」之紀錄。
 
-執行：`python scripts/extract_last_weekly.py` 或 `python scripts/extract_last_weekly.py [xlsx目錄]`。依賴：`pip install pandas openpyxl`。
+**執行**：由 Agent 在終端機執行（使用者不需手動跑）。指令：`python extract_2025_last_weekly.py` 或 `python extract_2025_last_weekly.py [xlsx目錄]` 或 `python scripts/extract_last_weekly.py [xlsx目錄]`。依賴：`pip install pandas openpyxl`。
 
 ### 階段二：解析基本週報工作檔
 
@@ -38,7 +48,7 @@ description: Full pipeline for weekly work reports: (1) extract from xlsx into a
 3. **解析**：只處理「## 一、依人員列出」到「## 二、依系統列出」之間；依 `### 人名`、`#### 系統：XXX` 切出每人各系統區塊。
 4. **輸出**：`週報_依人員整合潤飾_yyyyMMdd.md`（尾端為執行日 yyyyMMdd）。
 
-執行：`python scripts/integrate_by_person.py` 或 `python scripts/integrate_by_person.py [目錄]` 或 `python scripts/integrate_by_person.py [來源檔路徑]`。僅做解析＋格式正規化，**不做** AI 改寫。
+執行：`python integrate_by_person.py` 或 `python integrate_by_person.py [目錄]` 或 `python integrate_by_person.py [來源檔路徑]`。僅做解析＋格式正規化，**不做** AI 改寫。
 
 ### 階段三：透過 AI 整合、潤飾與改寫，產出最終 Markdown
 
@@ -46,7 +56,7 @@ description: Full pipeline for weekly work reports: (1) extract from xlsx into a
 2. **潤飾與改寫**（由 **AI** 執行）：改寫文句、修正錯誤與冗贅、條列整理、統一語氣與格式；技術代號與專有名詞保留。
 3. **輸出**：可覆寫或另存 `週報_依人員整合潤飾_yyyyMMdd.md`，標題如「週報依人員整合潤飾」，說明「各系統工作紀錄已由 AI 潤飾」。
 
-要完成階段三，**必須由 Agent 親自讀取基本檔、逐段以自然語言改寫後寫入新檔**，或先執行 `integrate_by_person.py` 產出初稿再對該檔進行 AI 潤飾改寫。
+階段三由 Agent 讀取階段二產出的 md，逐段以自然語言改寫後寫入（覆寫或另存）；**每次週報彙整預設為一→二→三依序執行完畢**。
 
 ## Output templates
 
